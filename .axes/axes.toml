@@ -1,5 +1,5 @@
 name = "SOS.DummySimulator"
-version = "0.4.3"
+version = "0.5.1"
 description = "A new project named 'SOS.DummySimulator', managed by `axes`."
 
 [scripts.test]

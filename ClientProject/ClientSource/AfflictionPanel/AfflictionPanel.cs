@@ -7,6 +7,7 @@
 
 using Barotrauma;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 using SOS;
 
@@ -19,10 +20,20 @@ namespace DummySimulator
         private const int MENU_WIDTH = 280;
         private const int MENU_HEIGHT = 220;
 
+        private const float HEADER_HEIGHT = 0.10f;
+        private const float HEALTH_BAR_HEIGHT = 0.05f;
+        private const float SPACING_HEIGHT = 0.02f;
+        private const float BODY_HEIGHT = 0.70f;
+        private const float TREATMENT_HEIGHT = 0.13f;
+        private const float HEADER_ICON_WIDTH = 0.22f;
+
         private static GUIComponent? activeAfflictionMenu;
         private static Prefab? CurrentPrefab;
         private GUIListBox? _affList;
         private GUIFrame? _rootContainer;
+        private GUICustomComponent? _headerIcon;
+        private CharacterHealth? _headerIconHealth;
+        private Action<SpriteBatch, GUICustomComponent>? _headerIconDraw;
 
         public bool CanHandle(Prefab prefab) => prefab is ItemPrefab || prefab is AfflictionPrefab;
 
@@ -55,12 +66,13 @@ namespace DummySimulator
                     var health = ClinicalSimulatorManager.Patient?.CharacterHealth;
                     if (health == null) return;
 
-                    if (ClinicalSimulatorManager.HealthWindowField?.GetValue(health) is GUIFrame nativeWindow)
+                    if (health.healthWindow is GUIFrame nativeWindow)
                     {
                         if (nativeWindow.RectTransform.Parent != simView.RectTransform)
-                            AttachNativeWindow(nativeWindow, simView);
+                            AttachNativeWindow(health, nativeWindow, simView);
 
                         ReserveToolColumn(nativeWindow, simView);
+                        NormalizeOverflowingHeader(health);
                     }
 
                     bool primaryClicked = PlayerInput.PrimaryMouseButtonClicked();
@@ -183,7 +195,7 @@ namespace DummySimulator
             });
         }
 
-        private void AttachNativeWindow(GUIFrame nativeWindow, GUIFrame simView)
+        private void AttachNativeWindow(CharacterHealth health, GUIFrame nativeWindow, GUIFrame simView)
         {
             ClinicalSimulatorManager.RegisterHijackedWindow(nativeWindow);
 
@@ -193,6 +205,7 @@ namespace DummySimulator
 
             nativeWindow.RectTransform.IsFixedSize = false;
             nativeWindow.RectTransform.AbsoluteOffset = Point.Zero;
+            nativeWindow.RectTransform.RelativeOffset = Vector2.Zero;
             nativeWindow.RectTransform.Anchor = Anchor.CenterLeft;
             nativeWindow.RectTransform.Pivot = Pivot.CenterLeft;
 
@@ -200,52 +213,102 @@ namespace DummySimulator
             nativeWindow.Color = Color.Transparent;
             nativeWindow.ApplyStyle(null);
 
-            if (nativeWindow.Children.FirstOrDefault() is GUILayoutGroup internalVerticalLayout)
+            if (health.characterName?.Parent is not GUIComponent header) return;
+            if (header.Parent is not GUILayoutGroup verticalLayout) return;
+
+            verticalLayout.RectTransform.RelativeSize = Vector2.One;
+            verticalLayout.Stretch = true;
+
+            var rows = verticalLayout.Children.ToList();
+            int headerIndex = rows.IndexOf(header);
+            if (headerIndex < 0) return;
+
+            header.RectTransform.RelativeSize = new Vector2(1f, HEADER_HEIGHT);
+
+            GUIComponent? body = FindDirectChildContaining(verticalLayout, health.afflictionIconList);
+            if (body != null)
             {
-                internalVerticalLayout.RectTransform.RelativeSize = Vector2.One;
-                internalVerticalLayout.Stretch = true;
-                var children = internalVerticalLayout.Children.ToList();
-
-                if (children.Count > 0)
+                int bodyIndex = rows.IndexOf(body);
+                for (int i = headerIndex + 1; i < bodyIndex; i++)
                 {
-                    children[0].RectTransform.RelativeSize = new Vector2(1f, 0.10f);
-
-                    var subChildren = children[0].Children.ToList();
-                    if (subChildren.Count > 2)
-                    {
-                        // Person Icon
-                        subChildren[0].RectTransform.RelativeSize = new Vector2(0.22f, 1.0f);
-                        // Name 
-                        subChildren[1].RectTransform.RelativeSize = new Vector2(0.56f, 1.0f);
-                        // Profession Icon
-                        subChildren[2].RectTransform.RelativeSize = new Vector2(0.22f, 1.0f);
-                    }
+                    if (rows[i].IgnoreLayoutGroups) continue;
+                    rows[i].RectTransform.RelativeSize = new Vector2(1f, i == headerIndex + 1 ? HEALTH_BAR_HEIGHT : SPACING_HEIGHT);
                 }
-
-                // Health Bar
-                if (children.Count > 1) children[1].RectTransform.RelativeSize = new Vector2(1f, 0.05f);
-
-                // Spacing
-                if (children.Count > 2) children[2].RectTransform.RelativeSize = new Vector2(1f, 0.02f);
-
-                // Body
-                if (children.Count > 3 && children[3] is GUILayoutGroup bodyArea)
-                {
-                    bodyArea.RectTransform.RelativeSize = new Vector2(1f, 0.70f);
-                    bodyArea.Stretch = true;
-                    var parts = bodyArea.Children.ToList();
-                    foreach (var bodyPart in parts)
-                    {
-                        if (bodyPart is GUICustomComponent) bodyPart.RectTransform.RelativeSize = new Vector2(0.5f, 1f);
-                        if (bodyPart is GUIListBox affList) { affList.RectTransform.RelativeSize = new Vector2(0.4f, 1f); _affList = affList; }
-                    }
-                }
-
-                // Treatment List
-                if (children.Count > 5) children[5].RectTransform.RelativeSize = new Vector2(1f, 0.13f);
-
-                internalVerticalLayout.RectTransform.RecalculateChildren(true, true);
             }
+
+            if (body is GUILayoutGroup bodyArea)
+            {
+                bodyArea.RectTransform.RelativeSize = new Vector2(1f, BODY_HEIGHT);
+                bodyArea.Stretch = true;
+                foreach (var bodyPart in bodyArea.Children)
+                {
+                    if (bodyPart.IgnoreLayoutGroups) continue;
+                    if (bodyPart is GUICustomComponent) bodyPart.RectTransform.RelativeSize = new Vector2(0.5f, 1f);
+                    else if (bodyPart is GUIListBox) bodyPart.RectTransform.RelativeSize = new Vector2(0.4f, 1f);
+                }
+            }
+
+            if (health.treatmentLayout != null && !health.treatmentLayout.IgnoreLayoutGroups)
+            {
+                health.treatmentLayout.RectTransform.RelativeSize = new Vector2(1f, TREATMENT_HEIGHT);
+            }
+
+            _affList = health.afflictionIconList;
+
+            verticalLayout.RectTransform.RecalculateChildren(true, true);
+        }
+
+        private static GUIComponent? FindDirectChildContaining(GUIComponent root, GUIComponent? descendant)
+        {
+            if (descendant == null) return null;
+
+            for (GUIComponent? node = descendant.Parent; node != null; node = node.Parent)
+            {
+                if (node.Parent == root) return node;
+            }
+            return null;
+        }
+
+        private void NormalizeOverflowingHeader(CharacterHealth health)
+        {
+            if (health.characterName is not GUITextBlock name) return;
+            if (name.Parent is not GUIComponent header) return;
+            if (name.RectTransform.RelativeSize.Y <= 1.01f) return;
+
+            name.RectTransform.RelativeSize = Vector2.One;
+            name.RectTransform.RelativeOffset = Vector2.Zero;
+            name.RectTransform.AbsoluteOffset = Point.Zero;
+            name.TextOffset = Vector2.Zero;
+            name.TextAlignment = Alignment.Center;
+            name.AutoScaleHorizontal = true;
+            name.AutoScaleVertical = true;
+            name.TextScale = 1f;
+
+            var icon = header.Children.OfType<GUICustomComponent>().FirstOrDefault(c => c.Visible);
+            if (icon == null) return;
+
+            icon.RectTransform.RelativeSize = new Vector2(HEADER_ICON_WIDTH, 1f);
+            icon.RectTransform.Anchor = Anchor.CenterLeft;
+            icon.RectTransform.Pivot = Pivot.CenterLeft;
+            icon.RectTransform.RelativeOffset = Vector2.Zero;
+            icon.RectTransform.AbsoluteOffset = Point.Zero;
+
+            if (!ReferenceEquals(_headerIcon, icon) || _headerIconHealth != health)
+            {
+                _headerIcon = icon;
+                _headerIconHealth = health;
+                _headerIconDraw = (spriteBatch, component) => DrawFittedHead(spriteBatch, component, health);
+            }
+            if (icon.OnDraw != _headerIconDraw)
+            {
+                icon.OnDraw = _headerIconDraw;
+            }
+        }
+
+        private static void DrawFittedHead(SpriteBatch spriteBatch, GUICustomComponent component, CharacterHealth health)
+        {
+            float side = Math.Min(component.Rect.Width, component.Rect.Height);
+            health.Character?.Info?.DrawIcon(spriteBatch, component.Rect.Center.ToVector2(), new Vector2(side, side));
         }
 
         private static void ReserveToolColumn(GUIFrame window, GUIFrame simView)

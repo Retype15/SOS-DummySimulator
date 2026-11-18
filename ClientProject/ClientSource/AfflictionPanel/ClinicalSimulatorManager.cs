@@ -68,8 +68,6 @@ namespace DummySimulator
         // MARK: - Medical Reflector
         public static class MedicalReflector
         {
-            public static readonly FieldInfo? CharacterNameField = typeof(CharacterHealth).GetField("characterName", BindingFlags.NonPublic | BindingFlags.Instance);
-            public static readonly FieldInfo? HealthWindowField = typeof(CharacterHealth).GetField("healthWindow", BindingFlags.NonPublic | BindingFlags.Instance);
             public static readonly MethodInfo? HealthBiologicalUpdateMethod = typeof(CharacterHealth).GetMethod("Update", [typeof(float)]);
             public static readonly FieldInfo? TooltipField = typeof(CharacterHealth).GetField("afflictionTooltip", BindingFlags.NonPublic | BindingFlags.Instance);
             public static readonly FieldInfo? HighlightedLimbField = typeof(CharacterHealth).GetField("highlightedLimbIndex", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -80,8 +78,6 @@ namespace DummySimulator
             public static bool Validate()
             {
                 bool allValid = true;
-                if (CharacterNameField == null) { Logger.LogError("[SOS] Reflection Error: 'characterName' field not found in CharacterHealth."); allValid = false; }
-                if (HealthWindowField == null) { Logger.LogError("[SOS] Reflection Error: 'healthWindow' field not found in CharacterHealth."); allValid = false; }
                 if (HealthBiologicalUpdateMethod == null) { Logger.LogError("[SOS] Reflection Error: 'Update(float)' method not found in CharacterHealth."); allValid = false; }
                 if (TooltipField == null) { Logger.LogError("[SOS] Reflection Error: 'afflictionTooltip' field not found in CharacterHealth."); allValid = false; }
                 if (HighlightedLimbField == null) { Logger.LogError("[SOS] Reflection Error: 'highlightedLimbIndex' field not found in CharacterHealth."); allValid = false; }
@@ -94,7 +90,6 @@ namespace DummySimulator
 
         // ]
 
-        public static readonly FieldInfo? HealthWindowField = MedicalReflector.HealthWindowField;
         public static readonly FieldInfo? HighlightedLimbField = MedicalReflector.HighlightedLimbField;
         public static readonly FieldInfo? TreatmentContainerField = MedicalReflector.TreatmentContainerField;
         public static readonly FieldInfo? SelectedLimbIndexField = MedicalReflector.SelectedLimbIndexField;
@@ -334,7 +329,7 @@ namespace DummySimulator
 
             if (Character.Controlled == null) return;
 
-            if (MedicalReflector.CharacterNameField?.GetValue(Patient.CharacterHealth) is GUITextBlock nameBlock)
+            if (Patient.CharacterHealth.characterName is GUITextBlock nameBlock)
             {
                 nameBlock.Text = Patient.Info == null || Patient == Character.Controlled
 
