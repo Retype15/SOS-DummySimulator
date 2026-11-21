@@ -10,5 +10,12 @@
         <RefsPath Condition="'$(RefsPath)'==''">$(MSBuildThisFileDirectory)Refs</RefsPath>
     </PropertyGroup>
 
+    <ItemGroup Condition="'$(MSBuildProjectName)' != 'Assets'">
+        <PackageReference Include="Krafs.Publicizer" Version="2.3.2" PrivateAssets="all">
+            <ExcludeAssets>contentFiles</ExcludeAssets>
+        </PackageReference>
+        <Publicize Include="Neurotrauma" />
+    </ItemGroup>
+
     <Import Project="CheckLocalization.targets" />
 </Project>
