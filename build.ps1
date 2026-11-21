@@ -8,7 +8,7 @@ Write-Host "Configuration: $Configuration"
 
 & "$PSScriptRoot\get-refs.ps1"
 if (-not $?) {
-    throw "restore-refs.ps1 failed"
+    throw "get-refs.ps1 failed"
 }
 
 Write-Host "Restoring packages..."
