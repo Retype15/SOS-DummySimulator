@@ -174,7 +174,7 @@ namespace DummySimulator
 
             try
             {
-                probe = new Item(prefab, Vector2.Zero, null, callOnItemLoaded: false);
+                probe = new Item(prefab, Vector2.Zero, null, id: ClinicalSimulatorManager.GetRevFreeID(), callOnItemLoaded: false);
 
                 ItemContainer? container = probe.GetComponent<ItemContainer>();
                 if (container?.Inventory == null || container.Capacity <= 0) return [];
@@ -219,7 +219,7 @@ namespace DummySimulator
             }
             finally
             {
-                if (probe != null && !probe.Removed) Entity.Spawner?.AddItemToRemoveQueue(probe);
+                if (probe?.Removed is false) probe.Remove();
             }
         }
 

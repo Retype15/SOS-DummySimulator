@@ -56,13 +56,16 @@ namespace DummySimulator
             hijackedNativeWindow = window;
         }
 
-        private static ushort GetFreshDummyID() => EnsureID(65435);
-        private static ushort GetFreshMockID() => EnsureID(65434);
-
-        public static ushort EnsureID(ushort ID)
+        public static ushort GetRevFreeID(ushort? id = null)
         {
-            Entity.FindEntityByID(ID)?.FreeID();
-            return ID;
+            for (ushort v = id ?? (Entity.ReservedIDStart - 1); v > 0; v--)
+                if (Entity.FindEntityByID(v) == null)
+                {
+                    Logger.LogDebug($"Returning free ID encountered: \"{v}\"...", level: LogLevel.Trace);
+                    return v;
+                }
+
+            throw new InvalidOperationException("[SOS] No free client-only entity ID available.");
         }
 
         // MARK: - Medical Reflector
@@ -212,7 +215,7 @@ namespace DummySimulator
                     var contentX = new ContentXElement(null, charNode);
                     CharacterInfo info = new(contentX);
 
-                    var character = Character.Create(info.SpeciesName, new Vector2(0, -10000), "SOS_DUMMY", info, isRemotePlayer: false, hasAi: false, createNetworkEvent: false, spawnInitialItems: false, id: GetFreshDummyID());
+                    var character = Character.Create(info.SpeciesName, new Vector2(0, -10000), "SOS_DUMMY", info, isRemotePlayer: false, hasAi: false, createNetworkEvent: false, spawnInitialItems: false, id: GetRevFreeID());
                     ActiveDummy = new DummySubject(character, DeathCount);
                     ActiveDummy.SetupDummyEntity();
                     CaptureSubjectItems();
@@ -260,7 +263,7 @@ namespace DummySimulator
             CharacterInfo info = new(prefab.Identifier, name: "Dummy", originalName: "SOS Dummy", jobOrJobPrefab: JobPrefab.Get("assistant".ToIdentifier())); //assistant, medicaldoctor
             AssignSubjectIdentity(info, DeathCount);
 
-            Character? character = Character.Create(prefab, new Vector2(0, -10000), "SOS_DUMMY", info, isRemotePlayer: false, hasAi: false, createNetworkEvent: false, spawnInitialItems: false, id: GetFreshDummyID());
+            Character? character = Character.Create(prefab, new Vector2(0, -10000), "SOS_DUMMY", info, isRemotePlayer: false, hasAi: false, createNetworkEvent: false, spawnInitialItems: false, id: GetRevFreeID());
             ActiveDummy = new DummySubject(character, DeathCount);
             ActiveDummy.SetupDummyEntity();
             CaptureSubjectItems();
@@ -362,7 +365,7 @@ namespace DummySimulator
             isApplyingItem = true;
             try
             {
-                mockItem = new Item(prefab, Vector2.Zero, null, id: GetFreshMockID());
+                mockItem = new Item(prefab, Vector2.Zero, null, id: GetRevFreeID());
 
                 Patient.Inventory?.TryPutItem(mockItem, Patient, CharacterInventory.AnySlot, false, false);
 
@@ -421,11 +424,10 @@ namespace DummySimulator
             }
             finally
             {
-                if (mockItem != null && !mockItem.Removed)
+                if (mockItem?.Removed is false)
                 {
                     RemoveContainedItems(mockItem);
-                    mockItem.ParentInventory?.RemoveItem(mockItem);
-                    Entity.Spawner?.AddItemToRemoveQueue(mockItem);
+                    mockItem.Remove();
                 }
 
                 isApplyingItem = false;
@@ -484,7 +486,7 @@ namespace DummySimulator
 
         private static bool TryAddContainedItem(ItemContainer container, ItemPrefab prefab, int? slotIndex = null)
         {
-            Item contained = new(prefab, Vector2.Zero, null);
+            Item contained = new(prefab, Vector2.Zero, null, id: GetRevFreeID());
 
             bool added = slotIndex is { } index
                 ? container.Inventory.TryPutItem(
@@ -503,7 +505,7 @@ namespace DummySimulator
 
             if (added) return true;
 
-            Entity.Spawner?.AddItemToRemoveQueue(contained);
+            contained.Remove();
             return false;
         }
 
@@ -514,8 +516,10 @@ namespace DummySimulator
 
             foreach (Item contained in inventory.AllItems.ToList())
             {
-                inventory.RemoveItem(contained);
-                if (!contained.Removed) Entity.Spawner?.AddItemToRemoveQueue(contained);
+                if (contained.Removed) continue;
+
+                RemoveContainedItems(contained);
+                contained.Remove();
             }
         }
 
@@ -813,7 +817,7 @@ namespace DummySimulator
             {
                 foreach (var item in Patient.Inventory.AllItems.ToList())
                 {
-                    item.Remove();
+                    if (!item.Removed) item.Remove();
                 }
             }
 
