@@ -128,7 +128,11 @@ namespace DummySimulator
         private static void DetachCore(Character character)
         {
             NTHuman? ntHuman = NTHuman.getNTHumanFromCharacter(character);
-            if (ntHuman != null) NTHuman.RemoveNTHuman(ntHuman);
+            if (ntHuman != null)
+            {
+                NTHuman.MarkDead(ntHuman);
+                NTHuman.DeadNTHumans.Remove(character);
+            }
             if (stepOwner == character) ResetSteps(null);
         }
 

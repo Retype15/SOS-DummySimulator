@@ -5,11 +5,10 @@
 #pragma warning disable IDE0130
 #pragma warning disable IDE0290
 
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using Barotrauma;
 using Microsoft.Xna.Framework;
-using Neurotrauma.ClientSource;
+using Neurotrauma;
 
 using SOS;
 
@@ -188,30 +187,9 @@ namespace DummySimulator
 
         private static class NtData
         {
-            private const string DefinitionsTypeName = "ButtonDefinitions";
-
-            public static readonly List<ButtonData> Entries = ReadEntries();
+            public static readonly List<ButtonData> Entries = ButtonDefinitions.Entries;
 
             public static ButtonData? OpenMenu;
-
-            private static List<ButtonData> ReadEntries()
-            {
-                try
-                {
-                    Type? definitions = typeof(ButtonData).Assembly.GetType(DefinitionsTypeName);
-                    FieldInfo? field = definitions?.GetField("Entries", BindingFlags.Public | BindingFlags.Static);
-
-                    if (field?.GetValue(null) is List<ButtonData> entries) return entries;
-
-                    Logger.LogError($"[SOS] Could not find '{DefinitionsTypeName}.Entries'; the surgery column stays empty.");
-                }
-                catch (Exception e)
-                {
-                    Logger.LogError($"[SOS] Failed to read the Neurotrauma surgery buttons: {e.Message}");
-                }
-
-                return [];
-            }
         }
     }
 }
