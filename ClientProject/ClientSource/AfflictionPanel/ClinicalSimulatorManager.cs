@@ -33,7 +33,7 @@ namespace DummySimulator
 
         private const int MaxMedicalSkill = 100;
 
-        private static readonly Identifier MedicalSkillIdentifier = "medical";
+        private static readonly Identifier MedicalSkillIdentifier = "medical".ToIdentifier();
 
         private static readonly HashSet<Item> subjectItems = [];
 
@@ -257,7 +257,7 @@ namespace DummySimulator
         {
             CharacterPrefab? prefab = CharacterPrefab.HumanPrefab;
 
-            CharacterInfo info = new(prefab.Identifier, name: "Dummy", originalName: "SOS Dummy", jobOrJobPrefab: JobPrefab.Get("assistant")); //assistant, medicaldoctor
+            CharacterInfo info = new(prefab.Identifier, name: "Dummy", originalName: "SOS Dummy", jobOrJobPrefab: JobPrefab.Get("assistant".ToIdentifier())); //assistant, medicaldoctor
             AssignSubjectIdentity(info, DeathCount);
 
             Character? character = Character.Create(prefab, new Vector2(0, -10000), "SOS_DUMMY", info, isRemotePlayer: false, hasAi: false, createNetworkEvent: false, spawnInitialItems: false, id: GetFreshDummyID());

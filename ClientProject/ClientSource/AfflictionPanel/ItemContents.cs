@@ -38,12 +38,12 @@ namespace DummySimulator
 
         private static readonly Identifier[] GenericTags =
         [
-            "tinyitem",
-            "smallitem",
-            "mediumitem",
-            "largeitem",
-            "bigitem",
-            "hugeitem"
+            "tinyitem".ToIdentifier(),
+            "smallitem".ToIdentifier(),
+            "mediumitem".ToIdentifier(),
+            "largeitem".ToIdentifier(),
+            "bigitem".ToIdentifier(),
+            "hugeitem".ToIdentifier()
         ];
 
         private static readonly Dictionary<Identifier, IReadOnlyList<ContainedSlot>> slotCache = [];

@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore refs
+        shell: pwsh
+        run: ./get-refs.ps1 -Token "$env:GH_TOKEN"
+
+      - name: Set mod version from tag
+        run: |
+          set -euo pipefail
+          echo "MOD_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Sync filelist.xml modversion
+        run: |
+          set -euo pipefail
+          sed -i -E "s/modversion=\"[^\"]*\"/modversion=\"$MOD_VERSION\"/" Assets/filelist.xml
+          grep -q "modversion=\"$MOD_VERSION\"" Assets/filelist.xml
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          dotnet build Project.sln -c Release -p:ModDeployDir="$RUNNER_TEMP/SOS-DummyManager/"
+
+      - name: Package
+        env:
+          DEPLOY_DIR: ${{ runner.temp }}/SOS-DummyManager
+          ZIP_PATH: ${{ github.workspace }}/SOS-DummyManager.zip
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile
+
+          root, output = os.environ["DEPLOY_DIR"], os.environ["ZIP_PATH"]
+          with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+              for directory, _, files in os.walk(root):
+                  for name in files:
+                      path = os.path.join(directory, name)
+                      archive.write(path, os.path.relpath(path, root))
+              assert {"filelist.xml", "ModConfig.xml"} <= set(archive.namelist())
+          PY
+
+      - name: Draft release
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" "$GITHUB_WORKSPACE/SOS-DummyManager.zip" \
+            --draft \
+            --generate-notes \
+            --title "v$MOD_VERSION"

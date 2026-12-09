@@ -73,7 +73,7 @@ namespace DummySimulator
             {
                 string itemIdentifier = item.Prefab.Identifier.Value;
 
-                Action<NTItems.ItemUpdateFunctionInfos>? function = NeurotraumaInit.NTItemsLoader.Get(itemIdentifier);
+                Action<NTItems.ItemUpdateFunctionInfos>? function = Neurotrauma.Initialization.NTItemsLoader.Get(itemIdentifier);
                 if (function == null) return;
 
                 NTHuman? userHuman = NTHuman.getNTHumanFromCharacter(user);
@@ -97,7 +97,7 @@ namespace DummySimulator
         {
             try
             {
-                Action<NTItems.ItemUpdateFunctionInfos>? function = NeurotraumaInit.NTItemsLoader.Get(itemIdentifier);
+                Action<NTItems.ItemUpdateFunctionInfos>? function = Neurotrauma.Initialization.NTItemsLoader.Get(itemIdentifier);
                 if (function == null) return;
 
                 NTHuman? userHuman = NTHuman.getNTHumanFromCharacter(user);
