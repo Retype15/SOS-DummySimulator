@@ -219,7 +219,7 @@ namespace DummySimulator
             }
             finally
             {
-                if (probe?.Removed is false) probe.Remove();
+                Helper.RemoveItem(probe);
             }
         }
 

@@ -180,10 +180,7 @@ namespace DummySimulator
 
                 if (!Character.Removed)
                 {
-                    if (Character.Inventory != null)
-                    {
-                        foreach (var item in Character.Inventory.AllItems.ToList()) item.Remove();
-                    }
+                    Helper.RemoveInventories(Character);
                     Character.Remove();
                 }
             }
@@ -424,11 +421,7 @@ namespace DummySimulator
             }
             finally
             {
-                if (mockItem?.Removed is false)
-                {
-                    RemoveContainedItems(mockItem);
-                    mockItem.Remove();
-                }
+                Helper.RemoveItem(mockItem);
 
                 isApplyingItem = false;
             }
@@ -505,22 +498,8 @@ namespace DummySimulator
 
             if (added) return true;
 
-            contained.Remove();
+            Helper.RemoveItem(contained);
             return false;
-        }
-
-        private static void RemoveContainedItems(Item item)
-        {
-            Inventory? inventory = item.OwnInventory;
-            if (inventory == null) return;
-
-            foreach (Item contained in inventory.AllItems.ToList())
-            {
-                if (contained.Removed) continue;
-
-                RemoveContainedItems(contained);
-                contained.Remove();
-            }
         }
 
         public static void ApplySurgery(string itemIdentifier)
@@ -576,10 +555,7 @@ namespace DummySimulator
 
             if (purgeBuffer.Count == 0) return;
 
-            foreach (Item item in purgeBuffer)
-            {
-                if (!item.Removed) item.Remove();
-            }
+            Helper.RemoveInventories(purgeBuffer);
 
             purgeBuffer.Clear();
         }
@@ -813,13 +789,8 @@ namespace DummySimulator
             if (CharacterHealth.openHealthWindow == Patient?.CharacterHealth)
                 CharacterHealth.openHealthWindow = null;
 
-            if (Patient?.Inventory != null)
-            {
-                foreach (var item in Patient.Inventory.AllItems.ToList())
-                {
-                    if (!item.Removed) item.Remove();
-                }
-            }
+            if (Patient != null)
+                Helper.RemoveInventories(Patient);
 
             if (Patient != null && !Patient.Removed)
             {
